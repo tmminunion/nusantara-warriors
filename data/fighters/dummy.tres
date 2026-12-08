@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="FighterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/FighterData.gd" id="1_fighter"]
+
+[resource]
+script = ExtResource("1_fighter")
+fighter_id = "dummy"
+display_name = "ARCA LATIH"
+title = "Training Sentinel"
+element = 4
+max_hp = 1000.0
+max_energy = 100.0
+move_speed_forward = 5.0
+move_speed_backward = 4.0
+jump_velocity = 10.5
+gravity_scale = 1.0
+dash_speed = 10.5
+dash_duration = 0.24
+dodge_speed = 8.5
+dodge_duration = 0.28
+weight = 1.05
+primary_color = Color(0.74, 0.32, 0.24, 1)
+secondary_color = Color(0.24, 0.2, 0.19, 1)
+accent_color = Color(0.92, 0.72, 0.38, 1)
+skin_color = Color(0.58, 0.52, 0.46, 1)
+weapon_color = Color(0.84, 0.76, 0.62, 1)
+passive_name = "Batu Candi"
+passive_description = "Dummy latihan untuk pengujian pergerakan, kamera, dan sistem pertarungan."

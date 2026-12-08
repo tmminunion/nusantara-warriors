@@ -1,0 +1,82 @@
+name: Build Nusantara Warriors Android APK
+
+on:
+  push:
+    branches:
+      - main
+    paths-ignore:
+      - '**/*.md'
+  workflow_dispatch:
+
+concurrency:
+  group: build-nusantara-warriors-${{ github.event_name }}
+  cancel-in-progress: ${{ github.event_name != 'workflow_dispatch' }}
+
+permissions:
+  contents: write
+  actions: write
+
+env:
+  GODOT_VERSION: 4.5.2-stable
+  GODOT_TEMPLATE_DIR: 4.5.2.stable
+
+jobs:
+  build-apk:
+    name: Export Godot 4 Android APK (id.nufat.nusantarawarriors)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Cek sintaks GDScript
+        run: |
+          python3 -m pip install --quiet "gdtoolkit==4.*"
+          python3 tools/check_gd.py
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v5
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Cache Godot Engine & Export Templates
+        id: godot-cache
+        uses: actions/cache@v4
+        with:
+          path: |
+            /tmp/godot-bin
+            ~/.local/share/godot/export_templates
+          key: godot-${{ env.GODOT_VERSION }}-android-templates-v1
+
+      - name: Download Godot 4 & Android Export Templates
+        if: steps.godot-cache.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p /tmp/godot-bin ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
+          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64.zip"
+          unzip -q /tmp/godot.zip -d /tmp/godot-bin
+          chmod +x /tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64
+          curl -fsSL -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_export_templates.tpz"
+          unzip -q /tmp/templates.tpz -d /tmp/tpl_extract
+          mv /tmp/tpl_extract/templates/* ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/
+
+      - name: Export Android Debug APK
+        run: |
+          mkdir -p build
+          GODOT="/tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64"
+          "$GODOT" --headless --path . --import || true
+          set -o pipefail
+          : > /tmp/export-apk.log
+          "$GODOT" --headless --path . --export-debug "Android" "build/Nusantara-Warriors.apk" 2>&1 | tee -a /tmp/export-apk.log
+          ls -lh "build/Nusantara-Warriors.apk"
+          if grep -qE "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/export-apk.log; then
+            echo "::error::Godot script error detected during APK export!"
+            grep -nE "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/export-apk.log | head -n 30
+            exit 1
+          fi
+
+      - name: Upload Nusantara Warriors APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Nusantara-Warriors-APK
+          path: build/Nusantara-Warriors.apk
+          retention-days: 14

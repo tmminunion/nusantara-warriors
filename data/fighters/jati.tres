@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="FighterData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/FighterData.gd" id="1_fighter"]
+
+[resource]
+script = ExtResource("1_fighter")
+fighter_id = "jati"
+display_name = "JATI"
+title = "The Wind Blade"
+element = 0
+max_hp = 1000.0
+max_energy = 100.0
+move_speed_forward = 6.2
+move_speed_backward = 4.8
+jump_velocity = 11.6
+gravity_scale = 1.0
+dash_speed = 13.2
+dash_duration = 0.22
+dodge_speed = 9.8
+dodge_duration = 0.26
+weight = 0.95
+primary_color = Color(0.14, 0.72, 0.64, 1)
+secondary_color = Color(0.11, 0.14, 0.22, 1)
+accent_color = Color(0.95, 0.78, 0.32, 1)
+skin_color = Color(0.76, 0.56, 0.42, 1)
+weapon_color = Color(0.72, 0.96, 0.92, 1)
+passive_name = "Semilir Bayu"
+passive_description = "Meningkatkan kecepatan dash dan mobilitas udara Jati."

@@ -1,0 +1,68 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="PackedScene" path="res://scenes/arena/CandiArunika.tscn" id="1_arena"]
+[ext_resource type="Script" path="res://scripts/camera/CameraController.gd" id="2_cam"]
+[ext_resource type="PackedScene" path="res://scenes/fighter/FighterBase.tscn" id="3_fighter"]
+[ext_resource type="Resource" path="res://data/fighters/jati.tres" id="4_jati"]
+[ext_resource type="Resource" path="res://data/fighters/dummy.tres" id="5_dummy"]
+[ext_resource type="Resource" path="res://data/arenas/candi_arunika.tres" id="6_arena_data"]
+[ext_resource type="Script" path="res://scripts/managers/FightManager.gd" id="7_fight_mgr"]
+[ext_resource type="Script" path="res://scripts/managers/RoundManager.gd" id="8_round_mgr"]
+[ext_resource type="Script" path="res://scripts/managers/ComboManager.gd" id="9_combo_mgr"]
+[ext_resource type="Script" path="res://scripts/managers/HitboxManager.gd" id="10_hitbox_mgr"]
+[ext_resource type="Script" path="res://scripts/managers/AudioManager.gd" id="11_audio_mgr"]
+[ext_resource type="PackedScene" path="res://scenes/ui/FightingHUD.tscn" id="12_hud"]
+[ext_resource type="PackedScene" path="res://scenes/ui/MobileControls.tscn" id="13_mobile"]
+
+[node name="FightingGame" type="Node3D"]
+
+[node name="Arena" parent="." instance=ExtResource("1_arena")]
+
+[node name="CameraController" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.05, 8.2)
+script = ExtResource("2_cam")
+
+[node name="Camera3D" type="Camera3D" parent="CameraController"]
+current = true
+fov = 44.0
+
+[node name="FighterPlayer" parent="." instance=ExtResource("3_fighter")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.8, 0, 0)
+fighter_data = ExtResource("4_jati")
+player_slot = 1
+is_player_controlled = true
+
+[node name="FighterOpponent" parent="." instance=ExtResource("3_fighter")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.8, 0, 0)
+fighter_data = ExtResource("5_dummy")
+player_slot = 2
+is_player_controlled = false
+
+[node name="FightManager" type="Node" parent="."]
+script = ExtResource("7_fight_mgr")
+arena_data = ExtResource("6_arena_data")
+fighter_player_path = NodePath("../FighterPlayer")
+fighter_opponent_path = NodePath("../FighterOpponent")
+camera_controller_path = NodePath("../CameraController")
+mobile_controls_path = NodePath("../MobileControls")
+fighting_hud_path = NodePath("../FightingHUD")
+round_manager_path = NodePath("../RoundManager")
+combo_manager_path = NodePath("../ComboManager")
+hitbox_manager_path = NodePath("../HitboxManager")
+audio_manager_path = NodePath("../AudioManager")
+
+[node name="RoundManager" type="Node" parent="."]
+script = ExtResource("8_round_mgr")
+
+[node name="ComboManager" type="Node" parent="."]
+script = ExtResource("9_combo_mgr")
+
+[node name="HitboxManager" type="Node" parent="."]
+script = ExtResource("10_hitbox_mgr")
+
+[node name="AudioManager" type="Node" parent="."]
+script = ExtResource("11_audio_mgr")
+
+[node name="FightingHUD" parent="." instance=ExtResource("12_hud")]
+
+[node name="MobileControls" parent="." instance=ExtResource("13_mobile")]

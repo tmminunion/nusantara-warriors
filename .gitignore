@@ -1,0 +1,16 @@
+# Godot 4+ specific ignores
+.godot/
+.import/
+*.translation
+
+# Build outputs
+build/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Python / gdtoolkit cache
+__pycache__/
+*.pyc
+gdtoolkit/

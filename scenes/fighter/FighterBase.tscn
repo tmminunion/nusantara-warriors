@@ -1,0 +1,74 @@
+[gd_scene load_steps=14 format=3]
+
+[ext_resource type="Script" path="res://scripts/fighter/FighterController.gd" id="1_ctrl"]
+[ext_resource type="Script" path="res://scripts/fighter/Hitbox.gd" id="2_hitbox"]
+[ext_resource type="Script" path="res://scripts/fighter/Hurtbox.gd" id="3_hurtbox"]
+[ext_resource type="Script" path="res://scripts/fighter/FighterStateMachine.gd" id="4_sm"]
+[ext_resource type="Script" path="res://scripts/fighter/states/IdleState.gd" id="5_idle"]
+[ext_resource type="Script" path="res://scripts/fighter/states/MoveState.gd" id="6_move"]
+[ext_resource type="Script" path="res://scripts/fighter/states/JumpState.gd" id="7_jump"]
+[ext_resource type="Script" path="res://scripts/fighter/states/CrouchState.gd" id="8_crouch"]
+[ext_resource type="Script" path="res://scripts/fighter/states/DashState.gd" id="9_dash"]
+[ext_resource type="Script" path="res://scripts/fighter/states/DodgeState.gd" id="10_dodge"]
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
+radius = 0.38
+height = 1.75
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_hitbox"]
+size = Vector3(1, 0.7, 0.9)
+
+[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_hurtbox"]
+radius = 0.44
+height = 1.75
+
+[node name="FighterBase" type="CharacterBody3D"]
+script = ExtResource("1_ctrl")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, 0)
+shape = SubResource("CapsuleShape3D_body")
+
+[node name="CharacterModel" type="Node3D" parent="."]
+
+[node name="AnimationPlayer" type="AnimationPlayer" parent="."]
+
+[node name="AnimationTree" type="AnimationTree" parent="."]
+
+[node name="Hitbox" type="Area3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.95, 1.1, 0)
+monitoring = false
+monitorable = false
+script = ExtResource("2_hitbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hitbox"]
+shape = SubResource("BoxShape3D_hitbox")
+
+[node name="Hurtbox" type="Area3D" parent="."]
+monitoring = false
+script = ExtResource("3_hurtbox")
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="Hurtbox"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.92, 0)
+shape = SubResource("CapsuleShape3D_hurtbox")
+
+[node name="StateMachine" type="Node" parent="."]
+script = ExtResource("4_sm")
+
+[node name="Idle" type="Node" parent="StateMachine"]
+script = ExtResource("5_idle")
+
+[node name="Move" type="Node" parent="StateMachine"]
+script = ExtResource("6_move")
+
+[node name="Jump" type="Node" parent="StateMachine"]
+script = ExtResource("7_jump")
+
+[node name="Crouch" type="Node" parent="StateMachine"]
+script = ExtResource("8_crouch")
+
+[node name="Dash" type="Node" parent="StateMachine"]
+script = ExtResource("9_dash")
+
+[node name="Dodge" type="Node" parent="StateMachine"]
+script = ExtResource("10_dodge")
