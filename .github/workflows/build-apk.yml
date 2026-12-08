@@ -22,11 +22,13 @@ env:
 
 jobs:
   build-apk:
-    name: Export Godot 4 Android APK (id.nufat.nusantarawarriors)
+    name: Export Signed Android APK (id.nufat.nusantarawarriors)
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Cek sintaks GDScript
         run: |
@@ -39,6 +41,20 @@ jobs:
           distribution: 'temurin'
           java-version: '17'
 
+      - name: Compute Version Metadata
+        id: meta
+        run: |
+          CUR_NAME=$(sed -n 's/^config\/version="\([0-9.]*\)"/\1/p' project.godot | head -1)
+          CUR_CODE=$(sed -n 's/^config\/build_code=\([0-9]*\)/\1/p' project.godot | head -1)
+          VER_NAME="${CUR_NAME:-0.1.0}"
+          VER_CODE="${CUR_CODE:-1}"
+          REL_TAG="v${VER_NAME}+${VER_CODE}"
+
+          echo "version_name=${VER_NAME}" >> "$GITHUB_OUTPUT"
+          echo "version_code=${VER_CODE}" >> "$GITHUB_OUTPUT"
+          echo "release_tag=${REL_TAG}" >> "$GITHUB_OUTPUT"
+          echo "Resolved version: v${VER_NAME} (code ${VER_CODE}) [tag=${REL_TAG}]"
+
       - name: Cache Godot Engine & Export Templates
         id: godot-cache
         uses: actions/cache@v4
@@ -48,35 +64,152 @@ jobs:
             ~/.local/share/godot/export_templates
           key: godot-${{ env.GODOT_VERSION }}-android-templates-v1
 
-      - name: Download Godot 4 & Android Export Templates
+      - name: Download Godot 4 Headless & Android Export Templates
         if: steps.godot-cache.outputs.cache-hit != 'true'
         run: |
           mkdir -p /tmp/godot-bin ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}
-          curl -fsSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64.zip"
+          curl -fSL -o /tmp/godot.zip "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64.zip"
           unzip -q /tmp/godot.zip -d /tmp/godot-bin
           chmod +x /tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64
-          curl -fsSL -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_export_templates.tpz"
+
+          curl -fSL -o /tmp/templates.tpz "https://github.com/godotengine/godot/releases/download/${{ env.GODOT_VERSION }}/Godot_v${{ env.GODOT_VERSION }}_export_templates.tpz"
           unzip -q /tmp/templates.tpz -d /tmp/tpl_extract
           mv /tmp/tpl_extract/templates/* ~/.local/share/godot/export_templates/${{ env.GODOT_TEMPLATE_DIR }}/
+          rm -rf /tmp/godot.zip /tmp/templates.tpz /tmp/tpl_extract
 
-      - name: Export Android Debug APK
+      - name: Configure Android SDK, Release Keystore & Godot Settings
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASS: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASS: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          mkdir -p build
+          SDK_DIR="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          mkdir -p ~/.android ~/.config/godot build
+          if [ ! -f ~/.android/debug.keystore ]; then
+            keytool -genkeypair -v \
+              -keystore ~/.android/debug.keystore \
+              -storepass android -keypass android \
+              -alias androiddebugkey \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+          cat <<EOF > ~/.config/godot/editor_settings-4.5.tres
+          [gd_resource type="EditorSettings" format=3]
+
+          [resource]
+          export/android/android_sdk_path = "${SDK_DIR}"
+          export/android/debug_keystore = "${HOME}/.android/debug.keystore"
+          export/android/debug_keystore_user = "androiddebugkey"
+          export/android/debug_keystore_pass = "android"
+          EOF
+
+          sed -i "s|^version/code=.*|version/code=${{ steps.meta.outputs.version_code }}|" export_presets.cfg
+          sed -i "s|^version/name=.*|version/name=\"${{ steps.meta.outputs.version_name }}\"|" export_presets.cfg
+
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "${HOME}/.android/release.keystore"
+            python3 - <<PYEOF
+          import os
+          p = "export_presets.cfg"
+          s = open(p, encoding="utf-8").read()
+          s = s.replace('keystore/release=""', 'keystore/release="' + os.environ["HOME"] + '/.android/release.keystore"')
+          s = s.replace('keystore/release_user=""', 'keystore/release_user="' + os.environ.get("KEY_ALIAS", "") + '"')
+          s = s.replace('keystore/release_password=""', 'keystore/release_password="' + os.environ.get("KEYSTORE_PASS", "") + '"')
+          open(p, "w", encoding="utf-8").write(s)
+          PYEOF
+            echo "Release keystore configured."
+          else
+            echo "ANDROID_KEYSTORE_BASE64 belum diset, fallback ke debug keystore."
+          fi
+
+      - name: Import Assets & Export Android APK
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
           GODOT="/tmp/godot-bin/Godot_v${{ env.GODOT_VERSION }}_linux.x86_64"
+          APK_NAME="Nusantara-Warriors-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}.apk"
+
           "$GODOT" --headless --path . --import || true
           set -o pipefail
-          : > /tmp/export-apk.log
-          "$GODOT" --headless --path . --export-debug "Android" "build/Nusantara-Warriors.apk" 2>&1 | tee -a /tmp/export-apk.log
-          ls -lh "build/Nusantara-Warriors.apk"
-          if grep -qE "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/export-apk.log; then
-            echo "::error::Godot script error detected during APK export!"
-            grep -nE "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/export-apk.log | head -n 30
+          : > /tmp/export.log
+          if [ -n "$KEYSTORE_B64" ]; then
+            "$GODOT" --headless --path . --export-release "Android" "$APK_NAME" 2>&1 | tee -a /tmp/export.log
+          else
+            "$GODOT" --headless --path . --export-debug "Android" "$APK_NAME" 2>&1 | tee -a /tmp/export.log
+          fi
+          ls -lh "$APK_NAME"
+          if grep -qE "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/export.log; then
+            echo "::error::Godot script error detected during export!"
+            grep -nE "SCRIPT ERROR:|ERROR: Failed to load script" /tmp/export.log | head -n 30
             exit 1
           fi
 
-      - name: Upload Nusantara Warriors APK Artifact
-        uses: actions/upload-artifact@v4
+      - name: Publish GitHub Release
+        if: github.ref_name == 'main'
+        uses: softprops/action-gh-release@v2
         with:
-          name: Nusantara-Warriors-APK
-          path: build/Nusantara-Warriors.apk
-          retention-days: 14
+          tag_name: ${{ steps.meta.outputs.release_tag }}
+          name: Nusantara Warriors v${{ steps.meta.outputs.version_name }} (Code ${{ steps.meta.outputs.version_code }})
+          prerelease: false
+          body: |
+            Build Android APK untuk **NUSANTARA: Warriors of the Two Worlds** (`id.nufat.nusantarawarriors`).
+            - Versi: `v${{ steps.meta.outputs.version_name }}` (versionCode `${{ steps.meta.outputs.version_code }}`)
+            - Signing: `${{ secrets.ANDROID_KEYSTORE_BASE64 != '' && 'Release Keystore' || 'Debug Keystore (fallback)' }}`
+          files: |
+            Nusantara-Warriors-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}.apk
+          make_latest: true
+
+      - name: Prune Previous GitHub Releases
+        if: github.ref_name == 'main'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEEP_TAG: ${{ steps.meta.outputs.release_tag }}
+        run: |
+          for tag in $(gh release list --limit 50 --json tagName -q '.[].tagName'); do
+            if [ "$tag" != "$KEEP_TAG" ]; then
+              echo "Deleting previous release & tag: $tag"
+              gh release delete "$tag" --yes --cleanup-tag || true
+            fi
+          done
+
+      - name: Send Build Notification & APK Link to Telegram
+        if: always()
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          JOB_STATUS: ${{ job.status }}
+          APK_FILE: "Nusantara-Warriors-v${{ steps.meta.outputs.version_name }}-code${{ steps.meta.outputs.version_code }}.apk"
+          RELEASE_TAG: "${{ steps.meta.outputs.release_tag }}"
+          RUN_URL: "${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          VERSION_LABEL: "v${{ steps.meta.outputs.version_name }} (Code ${{ steps.meta.outputs.version_code }})"
+          COMMIT_MSG: ${{ github.event.head_commit.message }}
+        run: |
+          if [ -z "$BOT_TOKEN" ] || [ -z "$CHAT_ID" ]; then exit 0; fi
+          if [ "$JOB_STATUS" = "cancelled" ]; then exit 0; fi
+          FIRST_LINE=$(printf '%s' "$COMMIT_MSG" | head -n 1 | cut -c1-120)
+          ENC_TAG=$(python3 -c 'import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1], safe=""))' "$RELEASE_TAG")
+          RELEASE_URL="https://github.com/${{ github.repository }}/releases/tag/${ENC_TAG}"
+          APK_URL="https://github.com/${{ github.repository }}/releases/download/${ENC_TAG}/${APK_FILE}"
+          if [ "$JOB_STATUS" = "success" ] && [ -f "$APK_FILE" ]; then
+            APK_MB=$(awk "BEGIN {printf \"%.2f\", $(wc -c < "$APK_FILE")/1048576}")
+            MSG=$(printf "⚔️ Nusantara Warriors %s berhasil dibuild!\n📝 %s\n📱 APK: %s (%s MB)\n⬇️ Direct APK: %s\n📥 Release: %s" "$VERSION_LABEL" "$FIRST_LINE" "$APK_FILE" "$APK_MB" "$APK_URL" "$RELEASE_URL")
+          else
+            MSG=$(printf "❌ Build Nusantara Warriors %s GAGAL (status: %s).\n📝 %s\n🔎 Log: %s" "$VERSION_LABEL" "$JOB_STATUS" "$FIRST_LINE" "$RUN_URL")
+          fi
+          curl -4 -sS --retry 3 --retry-delay 2 --max-time 20 -X POST "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT_ID}" \
+            --data-urlencode "text=${MSG}" \
+            --data-urlencode "disable_web_page_preview=true" > /dev/null
+
+      - name: Cleanup Temporary Files & Workflow Artifacts
+        if: always()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          rm -rf build android *.apk *.aab /tmp/export.log
+          ARTIFACT_IDS=$(gh api "repos/${{ github.repository }}/actions/artifacts?per_page=100" --jq '.artifacts[].id' 2>/dev/null || true)
+          for AID in $ARTIFACT_IDS; do
+            gh api -X DELETE "repos/${{ github.repository }}/actions/artifacts/${AID}" >/dev/null 2>&1 || true
+          done

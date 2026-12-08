@@ -76,8 +76,9 @@ FighterBase (CharacterBody3D + FighterController.gd)
 - **Workflow**: `.github/workflows/build-apk.yml` (pola identik dengan `3d-ludo`)
 - **Engine CI**: `Godot 4.5.2-stable` + Export Templates (di-cache via `actions/cache@v4`) + Java 17 (Temurin)
 - **Quality Gate**: `gdtoolkit==4.*` (`tools/check_gd.py`) + grep `SCRIPT ERROR:` saat headless export
-- **Preset Android**: `export_presets.cfg` (`id.nufat.nusantarawarriors`, `arm64-v8a`, immersive mode, `permissions/vibrate=true`)
-- **Output**: Artifact `Nusantara-Warriors-APK` (`build/Nusantara-Warriors.apk`)
+- **Signing Keystore**: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (fallback debug keystore bila belum diset)
+- **Rilis & Notifikasi**: Publish ke GitHub Releases + Prune release lama + kirim direct link APK ke Telegram (`TELEGRAM_BOT_TOKEN`, `TELEGRAM_CHAT_ID`)
+- **Cleanup**: Hapus file temp & seluruh workflow artifacts (`if: always()`) via `gh api`
 
 ## 6. Roadmap Milestone
 - **Milestone 1 (Selesai)**: Project setup, Candi Arunika 3D prototype, Jati & Dummy Opponent, 2.5D dynamic camera, movement/jump/crouch/dash/dodge, AnimationTree, Android MobileControls & HUD.
