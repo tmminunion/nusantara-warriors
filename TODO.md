@@ -1,31 +1,16 @@
-# TODO — NUSANTARA: Warriors of the Two Worlds
+# TODO — Petualangan The Cup Tip (Spin-Off)
 
-Status Versi: `0.2.1` (Build Code `3` — Sculpted Realistic Nusantara Warriors + Batik/Metal Textures + 3D Glass Controls + Active AI)
+Status Versi: `1.0.0` (Build Code `4` — 2.5D Platformer ala Super Mario + 3D Glass Controls)
 
-## Milestone 1 — Core Prototype & Android Controls
-- [x] Setup project Godot 4.5 (`GL Compatibility`, 60 FPS physics, Input Map, 3D Physics Layer Names)
-- [x] Buat Resource class modular (`FighterData`, `AttackData`, `SkillData`, `ArenaData`) + data awal
-- [x] Bangun Arena prototype 3D `CandiArunika.tscn` (gaya Modern PSX Remake)
-- [x] Bangun `FighterBase.tscn` + `CharacterModel` prosedural + `AnimationPlayer` + `AnimationTree` + `Hitbox` + `Hurtbox` + `StateMachine`
-- [x] Implementasi movement 2.5D & `CameraController` dynamic zoom
-- [x] Upgrade `MobileControls` ke **3D Glass Multi-Touch UI ala The Cup Tip** (extrude 3D, bevel, specular highlight, ikon vektor tajam, radial cooldown, haptic)
-- [x] Setup GitHub Actions CI/CD (Signed Release APK, GitHub Release, Prune old release, Telegram notify, Cleanup temp artifacts)
+## Phase 1 — Core Mario-Style Spin-Off (Selesai)
+- [x] Karakter 3D **Cup Tip** (maskot Copper Cap Tip + visor neon + ransel jet + shield ring)
+- [x] Fisika 2.5D Platformer ketat: variable jump, coyote time, jump buffer, double jump, dash, stomp musuh, sundul peti `?`
+- [x] Entitas Mario: `MysteryBlock`, `AdventureCoin`, `AdventureEnemy` (Slag-Bot & Weld-Drone), `SparkProjectile`, `MovingPlatform`, `GoalFlag` (Checkpoint & Finish)
+- [x] 3 Stage lengkap: *World 1-1 Pulau Tembaga*, *World 1-2 Pabrik Senja*, *World 1-3 Benteng Bara*
+- [x] Kontrol layar sentuh **3D Glass Multi-Touch ala The Cup Tip** (`Joystick`, `JUMP`, `SPARK`, `DASH`) + HUD & Stage Clear / Game Over
+- [x] Switch `run/main_scene` ke `CupTipAdventure.tscn` + CI/CD Signed Release APK ke Telegram
 
-## Milestone 2 & 3 — Real-Time Combat, Combo, Guard & VFX
-- [x] Tambah `FighterMoveset.gd`, `CombatVFX.gd` (slash arc, hit spark, guard ring), dan 7 animasi combat baru
-- [x] Tambah `AttackState.gd` (frame-accurate startup/active/recovery 60 FPS + combo cancel `L->L->H`, `L->H`, `Jump->Atk`, `Dash->Atk`, `Special`)
-- [x] Tambah `GuardState.gd` (block chip damage + Perfect Guard 0.18s + Counter), `HitstunState.gd`, `KnockdownState.gd`, `KOState.gd`
-- [x] Hubungkan hit resolution, HP/Energy, Hitstop, Camera Shake, Combo Counter, K.O. & tombol `REMATCH`
-
-## Milestone 4 — AI Opponent & Match Flow
-- [x] Implementasi `AIFighterController.gd` (Easy / Normal / Hard, spacing jarak, block/dodge adil, combo, special attack, jeda manusiawi) + tombol toggle AI di HUD
-- [ ] Implementasi sistem Best-of-3 Ronde penuh (`Round 1/2/3`, indikator bulat ronde menang)
-
-## Milestone 5 — Roster, Arenas & Modes
-- [ ] Tambah Sekar (Tirta), Raksa (Bumi), Niskala (Surya)
-- [ ] Tambah Arena: Hutan Wening, Gunung Bara, Segara Niskala, Kahyangan Retak
-- [ ] Tambah Character Select, Arena Select, dan Arcade Mode
-
-## Milestone 6 — Polish, Audio, VFX & Play Store
-- [ ] Tambah SFX pukulan/tebasan/guard & BGM gamelan-modern per arena
-- [ ] Optimasi lanjutan Android & build AAB Play Store
+## Phase 2 — Ekspansi Berikutnya
+- [ ] Tambah Boss Stage di akhir World 1-3 (Raja Slag / Mega Crane)
+- [ ] Tambah SFX loncat, koin, injak musuh, dan BGM ceria petualangan
+- [ ] Tambah World Select Menu & pilihan skin Cup Tip (Copper / Chrome / Gold)

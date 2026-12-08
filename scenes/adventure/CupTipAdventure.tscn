@@ -1,0 +1,34 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scripts/adventure/AdventureGameManager.gd" id="1_mgr"]
+[ext_resource type="Script" path="res://scripts/adventure/AdventureLevelBuilder.gd" id="2_lvl"]
+[ext_resource type="Script" path="res://scripts/adventure/CupTipPlayer.gd" id="3_player"]
+[ext_resource type="Script" path="res://scripts/adventure/AdventureCamera.gd" id="4_cam"]
+[ext_resource type="Script" path="res://scripts/adventure/AdventureHUD.gd" id="5_hud"]
+[ext_resource type="Script" path="res://scripts/adventure/AdventureControls.gd" id="6_ctrl"]
+
+[node name="CupTipAdventure" type="Node3D"]
+script = ExtResource("1_mgr")
+
+[node name="LevelBuilder" type="Node3D" parent="."]
+script = ExtResource("2_lvl")
+
+[node name="CupTipPlayer" type="CharacterBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 0)
+script = ExtResource("3_player")
+
+[node name="AdventureCamera" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 3.2, 12.2)
+script = ExtResource("4_cam")
+
+[node name="Camera3D" type="Camera3D" parent="AdventureCamera"]
+current = true
+fov = 46.0
+
+[node name="AdventureHUD" type="CanvasLayer" parent="."]
+layer = 10
+script = ExtResource("5_hud")
+
+[node name="AdventureControls" type="CanvasLayer" parent="."]
+layer = 20
+script = ExtResource("6_ctrl")
