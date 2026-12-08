@@ -72,8 +72,8 @@ func _on_body_entered(body: Node3D) -> void:
 	if player == null:
 		return
 
-	# Cek apakah Cup Tip menginjak dari atas (ala Mario stomp!)
-	if player.velocity.y < -0.4 and player.global_position.y > global_position.y + 0.30:
+	# Cek apakah Cup Tip menginjak dari atas (forgiving Mario stomp!)
+	if player.velocity.y < 0.8 and player.global_position.y > global_position.y + 0.08:
 		player.bounce_from_stomp()
 		defeat_enemy()
 	else:

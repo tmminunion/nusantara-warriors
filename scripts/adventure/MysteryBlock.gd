@@ -64,14 +64,7 @@ func _build_visual() -> void:
 	var bm := BoxMesh.new()
 	bm.size = Vector3(1.12, 1.12, 1.12)
 	_mesh.mesh = bm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.98, 0.74, 0.14, 1.0)
-	mat.roughness = 0.35
-	mat.metallic = 0.55
-	mat.emission_enabled = true
-	mat.emission = Color(0.95, 0.65, 0.10, 1.0)
-	mat.emission_energy_multiplier = 0.35
-	_mesh.material_override = mat
+	_mesh.material_override = SkyKingdomTextures.get_mystery_crate()
 	add_child(_mesh)
 
 	_q_label = Label3D.new()

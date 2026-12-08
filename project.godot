@@ -6,8 +6,8 @@ config_version=5
 [application]
 
 config/name="Petualangan The Cup Tip"
-config/version="1.0.0"
-config/build_code=4
+config/version="1.0.1"
+config/build_code=5
 config/description="Spin-off petualangan 2.5D Platformer ala Super Mario dari semesta The Cup Tip!"
 run/main_scene="res://scenes/adventure/CupTipAdventure.tscn"
 config/features=PackedStringArray("4.5", "GL Compatibility")

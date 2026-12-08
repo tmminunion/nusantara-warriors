@@ -3,8 +3,8 @@ extends AnimatableBody3D
 ## Platform bergerak mulus (horizontal / vertikal) khas level Super Mario.
 
 @export var move_offset: Vector3 = Vector3(4.0, 0.0, 0.0)
-@export var speed: float = 1.4
-@export var platform_size: Vector3 = Vector3(3.2, 0.55, 2.2)
+@export var speed: float = 0.95
+@export var platform_size: Vector3 = Vector3(4.2, 0.58, 2.4)
 
 var _start_pos: Vector3
 var _time: float = 0.0
@@ -35,9 +35,5 @@ func _build_visual() -> void:
 	var bm := BoxMesh.new()
 	bm.size = platform_size
 	mi.mesh = bm
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(0.86, 0.52, 0.20, 1.0)
-	mat.metallic = 0.55
-	mat.roughness = 0.38
-	mi.material_override = mat
+	mi.material_override = SkyKingdomTextures.get_moving_bridge()
 	add_child(mi)

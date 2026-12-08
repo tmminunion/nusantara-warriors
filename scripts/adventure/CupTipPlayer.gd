@@ -1,26 +1,33 @@
 class_name CupTipPlayer
 extends CharacterBody3D
 ## Karakter utama Petualangan The Cup Tip (2.5D Platformer ala Super Mario):
-## - Visual 3D maskot Copper Cap Tip (tembaga berkilau + visor biru neon + sepatu jet).
-## - Gerak responsif: variable jump, coyote time, jump buffer, double jump, dash, stomp musuh, sundul blok '?'.
+## - Menggunakan model 3D asli The Cup Tip (res://assets/models/buddy.glb) tanpa modifikasi geometri.
+## - Gerak responsif & ramah: 5 HP, coyote time panjang, jump buffer, double jump, dash, stomp, sundul '?'.
 
 signal hp_changed(hp: int, max_hp: int)
 signal shield_changed(active: bool)
 signal player_died
 signal spark_fired(origin: Vector3, dir_x: float)
 
-@export var max_hp: int = 3
-@export var move_speed: float = 7.4
-@export var accel: float = 42.0
-@export var air_accel: float = 28.0
-@export var jump_velocity: float = 12.8
-@export var double_jump_velocity: float = 11.4
-@export var gravity: float = 31.0
-@export var dash_speed: float = 15.5
-@export var dash_duration: float = 0.18
-@export var stomp_bounce_velocity: float = 10.6
+const BuddyModel: PackedScene = preload("res://assets/models/buddy.glb")
 
-var current_hp: int = 3
+# Warna default tim pemain The Cup Tip (identik TeamColors.PALETTES[0] di crate-buddies)
+const TEAM_MAIN_COLOR: Color = Color(0.09, 0.20, 0.50, 1.0)
+const TEAM_PLATE_COLOR: Color = Color(0.04, 0.10, 0.28, 1.0)
+const TEAM_GLOW_COLOR: Color = Color(0.24, 0.65, 1.0, 1.0)
+
+@export var max_hp: int = 5
+@export var move_speed: float = 7.6
+@export var accel: float = 44.0
+@export var air_accel: float = 32.0
+@export var jump_velocity: float = 13.6
+@export var double_jump_velocity: float = 12.2
+@export var gravity: float = 29.0
+@export var dash_speed: float = 15.0
+@export var dash_duration: float = 0.18
+@export var stomp_bounce_velocity: float = 11.2
+
+var current_hp: int = 5
 var has_shield: bool = false
 var facing_dir: float = 1.0
 var controls_locked: bool = false
@@ -38,10 +45,12 @@ var _anim_phase: float = 0.0
 var _mobile_controls: AdventureControls
 var _visual_root: Node3D
 var _body_pivot: Node3D
-var _arm_l: Node3D
-var _arm_r: Node3D
-var _leg_l: Node3D
-var _leg_r: Node3D
+var _buddy_inst: Node3D = null
+var _arm_l: Node3D = null
+var _arm_r: Node3D = null
+var _leg_l: Node3D = null
+var _leg_r: Node3D = null
+var _head_node: Node3D = null
 var _shield_ring: MeshInstance3D
 
 
@@ -76,11 +85,13 @@ func reset_at(pos: Vector3, full_heal: bool = true) -> void:
 	velocity = Vector3.ZERO
 	controls_locked = false
 	_dash_timer = 0.0
-	_invuln_timer = 0.6
+	_invuln_timer = 0.8
 	_can_double_jump = true
 	if full_heal:
 		current_hp = max_hp
 		has_shield = false
+		if _shield_ring:
+			_shield_ring.visible = false
 		hp_changed.emit(current_hp, max_hp)
 		shield_changed.emit(has_shield)
 
@@ -104,7 +115,7 @@ func grant_shield() -> void:
 func bounce_from_stomp() -> void:
 	velocity.y = stomp_bounce_velocity
 	_can_double_jump = true
-	_squash(Vector3(1.22, 0.78, 1.22))
+	_squash(Vector3(1.18, 0.82, 1.18))
 
 
 func take_damage(knock_dir_x: float = -1.0) -> void:
@@ -115,17 +126,17 @@ func take_damage(knock_dir_x: float = -1.0) -> void:
 		if _shield_ring:
 			_shield_ring.visible = false
 		shield_changed.emit(false)
-		_invuln_timer = 1.2
+		_invuln_timer = 1.4
 		velocity.y = 6.5
-		velocity.x = knock_dir_x * 6.0
+		velocity.x = knock_dir_x * 5.2
 		return
 
 	current_hp = maxi(0, current_hp - 1)
 	hp_changed.emit(current_hp, max_hp)
-	_invuln_timer = 1.5
-	velocity.y = 7.8
-	velocity.x = knock_dir_x * 7.2
-	_squash(Vector3(1.28, 0.72, 1.28))
+	_invuln_timer = 1.8
+	velocity.y = 7.4
+	velocity.x = knock_dir_x * 6.0
+	_squash(Vector3(1.22, 0.78, 1.22))
 
 	if current_hp <= 0:
 		controls_locked = true
@@ -168,7 +179,7 @@ func _physics_process(delta: float) -> void:
 		facing_dir = 1.0 if move_x > 0.0 else -1.0
 
 	if is_on_floor():
-		_coyote_timer = 0.12
+		_coyote_timer = 0.16
 		_can_double_jump = true
 	else:
 		_coyote_timer = maxf(0.0, _coyote_timer - delta)
@@ -180,7 +191,7 @@ func _physics_process(delta: float) -> void:
 		elif _can_double_jump:
 			_can_double_jump = false
 			_execute_jump(double_jump_velocity)
-			CombatVFX.spawn_hit_spark(get_parent(), global_position + Vector3(0.0, 0.2, 0.0), Color(1.0, 0.72, 0.25), false)
+			CombatVFX.spawn_hit_spark(get_parent(), global_position + Vector3(0.0, 0.2, 0.0), Color(0.55, 0.90, 1.0), false)
 
 	if _dash_timer > 0.0:
 		_dash_timer -= delta
@@ -204,11 +215,11 @@ func _physics_process(delta: float) -> void:
 				if collider and collider.has_method("bonk_from_below"):
 					collider.call("bonk_from_below", self)
 
-	# Jatuh ke jurang / lava -> kena damage & respawn di checkpoint terakhir
+	# Jatuh ke awan bawah -> respawn aman di checkpoint terakhir
 	if global_position.y < -8.0 and not controls_locked:
 		take_damage(-facing_dir)
 		if current_hp > 0:
-			global_position = respawn_position + Vector3(0.0, 1.5, 0.0)
+			global_position = respawn_position + Vector3(0.0, 1.6, 0.0)
 			velocity = Vector3.ZERO
 
 	_animate_cuptip(delta)
@@ -217,37 +228,37 @@ func _physics_process(delta: float) -> void:
 func _on_jump_input() -> void:
 	if controls_locked:
 		return
-	_jump_buffer_timer = 0.14
+	_jump_buffer_timer = 0.18
 
 
 func _on_jump_released() -> void:
-	if velocity.y > 4.5:
-		velocity.y *= 0.56
+	if velocity.y > 5.0:
+		velocity.y *= 0.62
 
 
 func _on_dash_input() -> void:
 	if controls_locked or _dash_cooldown > 0.0:
 		return
 	_dash_timer = dash_duration
-	_dash_cooldown = 0.65
-	_squash(Vector3(1.26, 0.80, 0.90))
-	CombatVFX.spawn_slash(get_parent(), global_position + Vector3(0.0, 0.75, 0.0), int(facing_dir), Color(1.0, 0.72, 0.24), 0.75)
+	_dash_cooldown = 0.55
+	_squash(Vector3(1.20, 0.84, 0.92))
+	CombatVFX.spawn_slash(get_parent(), global_position + Vector3(0.0, 0.85, 0.0), int(facing_dir), Color(0.45, 0.88, 1.0), 0.78)
 
 
 func _on_spark_input() -> void:
 	if controls_locked or _spark_cooldown > 0.0:
 		return
-	_spark_cooldown = 0.36
-	var origin: Vector3 = global_position + Vector3(facing_dir * 0.65, 0.82, 0.0)
+	_spark_cooldown = 0.30
+	var origin: Vector3 = global_position + Vector3(facing_dir * 0.72, 0.92, 0.0)
 	spark_fired.emit(origin, facing_dir)
-	_squash(Vector3(1.15, 0.90, 1.10))
+	_squash(Vector3(1.12, 0.92, 1.08))
 
 
 func _execute_jump(v_y: float) -> void:
 	velocity.y = v_y
 	_coyote_timer = 0.0
 	_jump_buffer_timer = 0.0
-	_squash(Vector3(0.82, 1.24, 0.82))
+	_squash(Vector3(0.86, 1.18, 0.86))
 
 
 func _squash(target_scale: Vector3) -> void:
@@ -259,185 +270,123 @@ func _squash(target_scale: Vector3) -> void:
 func _animate_cuptip(delta: float) -> void:
 	if _visual_root == null or _body_pivot == null:
 		return
-	var target_yaw: float = 0.0 if facing_dir >= 0.0 else PI
+
+	# Model buddy.glb menghadap -Z:
+	# -PI * 0.5 memutar -Z ke +X (kanan), +PI * 0.5 memutar -Z ke -X (kiri)
+	var target_yaw: float = -PI * 0.5 if facing_dir >= 0.0 else PI * 0.5
 	_visual_root.rotation.y = lerp_angle(_visual_root.rotation.y, target_yaw, 14.0 * delta)
 	_body_pivot.scale = _body_pivot.scale.lerp(Vector3.ONE, 12.0 * delta)
 
-	var speed_ratio: float = clampf(absf(velocity.x) / move_speed, 0.0, 1.3)
+	var speed_ratio: float = clampf(absf(velocity.x) / move_speed, 0.0, 1.35)
 	if is_on_floor() and speed_ratio > 0.12:
-		_anim_phase += delta * (10.5 + speed_ratio * 5.0)
-		var sw: float = sin(_anim_phase) * 0.78
-		_leg_l.rotation.z = sw
-		_leg_r.rotation.z = -sw
-		_arm_l.rotation.z = -sw * 0.75
-		_arm_r.rotation.z = sw * 0.75
-		_body_pivot.position.y = absf(cos(_anim_phase)) * 0.08
+		_anim_phase += delta * (10.5 + speed_ratio * 4.5)
+		var leg_swing: float = sin(_anim_phase) * 0.65
+		var arm_swing: float = sin(_anim_phase) * 0.55
+		if _leg_l:
+			_leg_l.rotation.x = leg_swing
+		if _leg_r:
+			_leg_r.rotation.x = -leg_swing
+		if _arm_l:
+			_arm_l.rotation.x = lerpf(_arm_l.rotation.x, -arm_swing, 12.0 * delta)
+		if _arm_r:
+			_arm_r.rotation.x = lerpf(_arm_r.rotation.x, arm_swing, 12.0 * delta)
+		_body_pivot.position.y = absf(sin(_anim_phase)) * 0.12
 	elif not is_on_floor():
-		_leg_l.rotation.z = lerpf(_leg_l.rotation.z, 0.52, 10.0 * delta)
-		_leg_r.rotation.z = lerpf(_leg_r.rotation.z, -0.42, 10.0 * delta)
-		_arm_l.rotation.z = lerpf(_arm_l.rotation.z, 1.15, 10.0 * delta)
-		_arm_r.rotation.z = lerpf(_arm_r.rotation.z, 1.15, 10.0 * delta)
+		if _leg_l:
+			_leg_l.rotation.x = lerpf(_leg_l.rotation.x, 0.48, 10.0 * delta)
+		if _leg_r:
+			_leg_r.rotation.x = lerpf(_leg_r.rotation.x, -0.36, 10.0 * delta)
+		if _arm_l:
+			_arm_l.rotation.x = lerpf(_arm_l.rotation.x, 1.95, 10.0 * delta)
+		if _arm_r:
+			_arm_r.rotation.x = lerpf(_arm_r.rotation.x, 1.95, 10.0 * delta)
 	else:
 		_anim_phase += delta * 2.8
-		_leg_l.rotation.z = lerpf(_leg_l.rotation.z, 0.0, 12.0 * delta)
-		_leg_r.rotation.z = lerpf(_leg_r.rotation.z, 0.0, 12.0 * delta)
-		_arm_l.rotation.z = lerpf(_arm_l.rotation.z, 0.12 * sin(_anim_phase), 10.0 * delta)
-		_arm_r.rotation.z = lerpf(_arm_r.rotation.z, -0.12 * sin(_anim_phase), 10.0 * delta)
-		_body_pivot.position.y = sin(_anim_phase) * 0.03
+		if _leg_l:
+			_leg_l.rotation.x = lerpf(_leg_l.rotation.x, 0.0, 12.0 * delta)
+		if _leg_r:
+			_leg_r.rotation.x = lerpf(_leg_r.rotation.x, 0.0, 12.0 * delta)
+		if _arm_l:
+			_arm_l.rotation.x = lerpf(_arm_l.rotation.x, 0.08 * sin(_anim_phase), 10.0 * delta)
+		if _arm_r:
+			_arm_r.rotation.x = lerpf(_arm_r.rotation.x, -0.08 * sin(_anim_phase), 10.0 * delta)
+		_body_pivot.position.y = lerpf(_body_pivot.position.y, sin(_anim_phase) * 0.025, 10.0 * delta)
 
 
 func _build_collision() -> void:
 	var col := CollisionShape3D.new()
 	var cap := CapsuleShape3D.new()
-	cap.radius = 0.36
-	cap.height = 1.32
+	cap.radius = 0.42
+	cap.height = 1.56
 	col.shape = cap
-	col.position = Vector3(0.0, 0.68, 0.0)
+	col.position = Vector3(0.0, 0.78, 0.0)
 	add_child(col)
 
 
 func _build_cuptip_model() -> void:
 	_visual_root = Node3D.new()
 	_visual_root.name = "CupTipVisual"
+	_visual_root.rotation.y = -PI * 0.5
 	add_child(_visual_root)
 
 	_body_pivot = Node3D.new()
 	_body_pivot.name = "BodyPivot"
 	_visual_root.add_child(_body_pivot)
 
-	var mat_copper := _make_mat(Color(0.86, 0.48, 0.22, 1.0), 0.26, 0.82)
-	var mat_gold := _make_mat(Color(1.0, 0.78, 0.28, 1.0), 0.25, 0.85)
-	var mat_suit := _make_mat(Color(0.14, 0.50, 0.94, 1.0), 0.55, 0.18)
-	var mat_dark := _make_mat(Color(0.12, 0.15, 0.22, 1.0), 0.72, 0.25)
-	var mat_visor := _make_mat(Color(0.08, 0.12, 0.20, 1.0), 0.15, 0.40)
-	var mat_eye := _make_mat(Color(0.32, 0.96, 1.0, 1.0), 0.1, 0.0, Color(0.24, 0.94, 1.0, 1.0))
+	# Instantiate 100% asli buddy.glb dari The Cup Tip tanpa mengubah bentuk/mesh
+	if BuddyModel != null:
+		var inst := BuddyModel.instantiate() as Node3D
+		if inst != null:
+			_apply_cuptip_team_materials(inst, TEAM_MAIN_COLOR, TEAM_PLATE_COLOR, TEAM_GLOW_COLOR)
+			_body_pivot.add_child(inst)
+			_buddy_inst = inst
+			_leg_l = inst.find_child("LegL", true, false) as Node3D
+			_leg_r = inst.find_child("LegR", true, false) as Node3D
+			_arm_l = inst.find_child("ArmL", true, false) as Node3D
+			_arm_r = inst.find_child("ArmR", true, false) as Node3D
+			_head_node = inst.find_child("Head", true, false) as Node3D
 
-	# Badan Cup Tip (siluet bulat-heroik seperti maskot elektroda las tembaga)
-	_add_cyl(_body_pivot, 0.28, 0.24, 0.46, Vector3(0.0, 0.62, 0.0), mat_suit)
-	# Sabuk & lencana emas di dada
-	_add_torus(_body_pivot, 0.24, 0.28, Vector3(0.0, 0.46, 0.0), mat_gold)
-	_add_sphere(_body_pivot, 0.08, Vector3(0.24, 0.66, 0.0), mat_gold, Vector3(0.5, 1.0, 1.0))
-
-	# Kepala Elektroda Tembaga Ikonik (Copper Cap Tip Dome!)
-	_add_cyl(_body_pivot, 0.25, 0.30, 0.30, Vector3(0.0, 0.98, 0.0), mat_copper)
-	_add_sphere(_body_pivot, 0.255, Vector3(0.0, 1.12, 0.0), mat_copper, Vector3(1.0, 0.72, 1.0))
-	# Puncak ujung las tembaga berkilau
-	_add_cyl(_body_pivot, 0.07, 0.14, 0.12, Vector3(0.0, 1.30, 0.0), mat_gold)
-
-	# Visor & Sepasang Mata Neon Ekspresif menghadap +X
-	_add_box(_body_pivot, Vector3(0.14, 0.15, 0.34), Vector3(0.23, 1.00, 0.0), mat_visor)
-	for sz in [-1.0, 1.0]:
-		_add_sphere(_body_pivot, 0.044, Vector3(0.295, 1.00, sz * 0.088), mat_eye, Vector3(0.55, 1.1, 0.9))
-
-	# Ransel Jet-Spark di punggung
-	_add_box(_body_pivot, Vector3(0.16, 0.30, 0.26), Vector3(-0.27, 0.66, 0.0), mat_dark)
-	for sz in [-1.0, 1.0]:
-		_add_cyl(_body_pivot, 0.045, 0.06, 0.14, Vector3(-0.30, 0.48, sz * 0.08), mat_copper)
-
-	# Lengan Kiri & Kanan
-	_arm_l = _make_limb("ArmL", Vector3(0.0, 0.78, -0.32), mat_copper, mat_gold)
-	_arm_r = _make_limb("ArmR", Vector3(0.0, 0.78, 0.32), mat_copper, mat_gold)
-	_body_pivot.add_child(_arm_l)
-	_body_pivot.add_child(_arm_r)
-
-	# Kaki Kiri & Kanan + Sepatu Boot Industrial
-	_leg_l = _make_leg("LegL", Vector3(0.0, 0.38, -0.13), mat_dark, mat_copper)
-	_leg_r = _make_leg("LegR", Vector3(0.0, 0.38, 0.13), mat_dark, mat_copper)
-	_body_pivot.add_child(_leg_l)
-	_body_pivot.add_child(_leg_r)
-
-	# Cincin Shield Energi (muncul saat dapat power-up Shield)
+	# Cincin Shield Energi (muncul hanya saat dapat power-up Shield)
 	_shield_ring = MeshInstance3D.new()
 	var torus := TorusMesh.new()
-	torus.inner_radius = 0.55
-	torus.outer_radius = 0.64
+	torus.inner_radius = 0.66
+	torus.outer_radius = 0.76
 	_shield_ring.mesh = torus
-	_shield_ring.position = Vector3(0.0, 0.72, 0.0)
-	_shield_ring.material_override = _make_mat(Color(0.24, 0.90, 1.0, 0.72), 0.1, 0.0, Color(0.24, 0.90, 1.0, 1.0))
+	_shield_ring.position = Vector3(0.0, 0.85, 0.0)
+	var sh_mat := StandardMaterial3D.new()
+	sh_mat.albedo_color = Color(0.32, 0.92, 1.0, 0.78)
+	sh_mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	sh_mat.emission_enabled = true
+	sh_mat.emission = Color(0.32, 0.92, 1.0, 1.0)
+	sh_mat.emission_energy_multiplier = 1.6
+	_shield_ring.material_override = sh_mat
 	_shield_ring.visible = false
 	_body_pivot.add_child(_shield_ring)
 
 
-func _make_limb(n: String, pos: Vector3, mat_a: Material, mat_b: Material) -> Node3D:
-	var p := Node3D.new()
-	p.name = n
-	p.position = pos
-	_add_sphere(p, 0.085, Vector3.ZERO, mat_b)
-	_add_cyl(p, 0.062, 0.052, 0.28, Vector3(0.0, -0.16, 0.0), mat_a)
-	_add_sphere(p, 0.074, Vector3(0.0, -0.31, 0.0), mat_b)
-	return p
-
-
-func _make_leg(n: String, pos: Vector3, mat_a: Material, mat_b: Material) -> Node3D:
-	var p := Node3D.new()
-	p.name = n
-	p.position = pos
-	_add_cyl(p, 0.075, 0.062, 0.26, Vector3(0.0, -0.14, 0.0), mat_a)
-	_add_box(p, Vector3(0.24, 0.12, 0.14), Vector3(0.05, -0.30, 0.0), mat_b)
-	return p
-
-
-func _add_box(parent: Node, sz: Vector3, pos: Vector3, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var m := BoxMesh.new()
-	m.size = sz
-	mi.mesh = m
-	mi.position = pos
-	mi.material_override = mat
-	parent.add_child(mi)
-	return mi
-
-
-func _add_cyl(parent: Node, tr: float, br: float, h: float, pos: Vector3, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var m := CylinderMesh.new()
-	m.top_radius = tr
-	m.bottom_radius = br
-	m.height = h
-	m.radial_segments = 12
-	mi.mesh = m
-	mi.position = pos
-	mi.material_override = mat
-	parent.add_child(mi)
-	return mi
-
-
-func _add_sphere(parent: Node, rad: float, pos: Vector3, mat: Material, sc: Vector3 = Vector3.ONE) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var m := SphereMesh.new()
-	m.radius = rad
-	m.height = rad * 2.0
-	m.radial_segments = 12
-	m.rings = 6
-	mi.mesh = m
-	mi.position = pos
-	mi.scale = sc
-	mi.material_override = mat
-	parent.add_child(mi)
-	return mi
-
-
-func _add_torus(parent: Node, ir: float, orad: float, pos: Vector3, mat: Material) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var m := TorusMesh.new()
-	m.inner_radius = ir
-	m.outer_radius = orad
-	mi.mesh = m
-	mi.position = pos
-	mi.material_override = mat
-	parent.add_child(mi)
-	return mi
-
-
-func _make_mat(col: Color, rough: float, metal: float, emis: Color = Color.BLACK) -> StandardMaterial3D:
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = col
-	mat.roughness = rough
-	mat.metallic = metal
-	mat.rim_enabled = true
-	mat.rim = 0.25
-	if emis != Color.BLACK:
-		mat.emission_enabled = true
-		mat.emission = emis
-		mat.emission_energy_multiplier = 1.8
-	return mat
+func _apply_cuptip_team_materials(root: Node, team_col: Color, plate_col: Color, glow_col: Color) -> void:
+	if root is MeshInstance3D:
+		var mi := root as MeshInstance3D
+		if mi.mesh != null:
+			for s in range(mi.mesh.get_surface_count()):
+				var m := mi.mesh.surface_get_material(s)
+				if m == null:
+					continue
+				var mname: String = m.resource_name
+				if mname.contains("TeamColor"):
+					var dup := (m.duplicate() as StandardMaterial3D) if (m is StandardMaterial3D) else StandardMaterial3D.new()
+					dup.albedo_color = team_col
+					mi.set_surface_override_material(s, dup)
+				elif mname.contains("Plate"):
+					var dup2 := (m.duplicate() as StandardMaterial3D) if (m is StandardMaterial3D) else StandardMaterial3D.new()
+					dup2.albedo_color = plate_col
+					mi.set_surface_override_material(s, dup2)
+				elif mname.contains("Glow"):
+					var dup3 := (m.duplicate() as StandardMaterial3D) if (m is StandardMaterial3D) else StandardMaterial3D.new()
+					dup3.albedo_color = glow_col
+					dup3.emission_enabled = true
+					dup3.emission = glow_col
+					dup3.emission_energy_multiplier = 1.6
+					mi.set_surface_override_material(s, dup3)
+	for child in root.get_children():
+		_apply_cuptip_team_materials(child, team_col, plate_col, glow_col)
