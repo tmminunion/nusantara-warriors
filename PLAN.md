@@ -32,17 +32,13 @@ FightingGame (Node3D)
 FighterBase (CharacterBody3D + FighterController.gd)
 ├── CollisionShape3D (CapsuleShape3D — berdiri/crouch dinamis)
 ├── CharacterModel (Node3D — diisi FighterVisualBuilder.gd atau .glb)
-├── AnimationPlayer (diisi AnimationLibrary prosedural / .glb)
+├── AnimationPlayer (diisi 18 klip animasi prosedural / .glb)
 ├── AnimationTree (AnimationNodeStateMachine dengan crossfade 0.08s)
 ├── Hitbox (Area3D + Hitbox.gd + CollisionShape3D)
 ├── Hurtbox (Area3D + Hurtbox.gd + CollisionShape3D)
 └── StateMachine (Node + FighterStateMachine.gd)
-    ├── Idle (IdleState.gd)
-    ├── Move (MoveState.gd)
-    ├── Jump (JumpState.gd)
-    ├── Crouch (CrouchState.gd)
-    ├── Dash (DashState.gd)
-    └── Dodge (DodgeState.gd)
+    ├── Idle, Move, Jump, Crouch, Dash, Dodge
+    └── Attack, Guard, Hitstun, Knockdown, KO
 ```
 
 ## 3. Peta File & Hubungan Antar-Script

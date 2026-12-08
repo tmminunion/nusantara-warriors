@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ArenaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ArenaData.gd" id="1_arena"]
+
+[resource]
+script = ExtResource("1_arena")
+arena_id = "gunung_bara"
+display_name = "GUNUNG BARA"
+subtitle = "Kawah Api Di Puncak Gunung"
+scene_path = ""
+sky_top_color = Color(0.1, 0.03, 0.04, 1)
+sky_horizon_color = Color(1, 0.36, 0.12, 1)
+ambient_color = Color(1, 0.5, 0.3, 1)
+fog_color = Color(0.5, 0.14, 0.08, 1)
+playable = false
+badge = "MILESTONE 5"
+accent = Color(1, 0.36, 0.2, 1)
+card_top_color = Color(0.12, 0.03, 0.05, 1)
+card_bottom_color = Color(0.9, 0.28, 0.1, 1)
+theme_id = "gunung"
+description = "Lava mengalir, abu panas turun, tanah bergetar."

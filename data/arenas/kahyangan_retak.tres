@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="ArenaData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scripts/resources/ArenaData.gd" id="1_arena"]
+
+[resource]
+script = ExtResource("1_arena")
+arena_id = "kahyangan_retak"
+display_name = "KAHYANGAN RETAK"
+subtitle = "Pulau Langit Yang Terbelah"
+scene_path = ""
+sky_top_color = Color(0.08, 0.04, 0.2, 1)
+sky_horizon_color = Color(0.74, 0.5, 1, 1)
+ambient_color = Color(0.8, 0.7, 1, 1)
+fog_color = Color(0.4, 0.28, 0.6, 1)
+playable = false
+badge = "MILESTONE 5"
+accent = Color(0.78, 0.5, 1, 1)
+card_top_color = Color(0.07, 0.03, 0.2, 1)
+card_bottom_color = Color(0.5, 0.34, 0.8, 1)
+theme_id = "kahyangan"
+description = "Kepingan istana melayang, retakan cahaya membelah langit."

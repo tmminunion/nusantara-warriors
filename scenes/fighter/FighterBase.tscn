@@ -1,4 +1,4 @@
-[gd_scene load_steps=14 format=3]
+[gd_scene load_steps=19 format=3]
 
 [ext_resource type="Script" path="res://scripts/fighter/FighterController.gd" id="1_ctrl"]
 [ext_resource type="Script" path="res://scripts/fighter/Hitbox.gd" id="2_hitbox"]
@@ -10,6 +10,11 @@
 [ext_resource type="Script" path="res://scripts/fighter/states/CrouchState.gd" id="8_crouch"]
 [ext_resource type="Script" path="res://scripts/fighter/states/DashState.gd" id="9_dash"]
 [ext_resource type="Script" path="res://scripts/fighter/states/DodgeState.gd" id="10_dodge"]
+[ext_resource type="Script" path="res://scripts/fighter/states/AttackState.gd" id="11_attack"]
+[ext_resource type="Script" path="res://scripts/fighter/states/GuardState.gd" id="12_guard"]
+[ext_resource type="Script" path="res://scripts/fighter/states/HitstunState.gd" id="13_hitstun"]
+[ext_resource type="Script" path="res://scripts/fighter/states/KnockdownState.gd" id="14_knockdown"]
+[ext_resource type="Script" path="res://scripts/fighter/states/KOState.gd" id="15_ko"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.38
@@ -72,3 +77,18 @@ script = ExtResource("9_dash")
 
 [node name="Dodge" type="Node" parent="StateMachine"]
 script = ExtResource("10_dodge")
+
+[node name="Attack" type="Node" parent="StateMachine"]
+script = ExtResource("11_attack")
+
+[node name="Guard" type="Node" parent="StateMachine"]
+script = ExtResource("12_guard")
+
+[node name="Hitstun" type="Node" parent="StateMachine"]
+script = ExtResource("13_hitstun")
+
+[node name="Knockdown" type="Node" parent="StateMachine"]
+script = ExtResource("14_knockdown")
+
+[node name="KO" type="Node" parent="StateMachine"]
+script = ExtResource("15_ko")

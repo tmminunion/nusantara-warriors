@@ -1,6 +1,6 @@
 class_name DashState
 extends FighterState
-## State dash cepat ke depan atau ke belakang (double-tap arah atau tombol Dash).
+## State dash cepat ke depan atau ke belakang, mendukung Dash Attack & Jump Cancel.
 
 var _dash_timer: float = 0.0
 var _dash_dir: int = 1
@@ -20,7 +20,12 @@ func physics_update(delta: float) -> void:
 	fighter.apply_gravity(delta)
 	_dash_timer -= delta
 
-	# Izinkan jump-cancel saat dash untuk agresivitas khas Jati
+	# Dash Attack (serangan tusukan cepat saat dash maju)
+	var atk: Dictionary = fighter.input_buffer.consume_highest_priority(["heavy_attack", "light_attack"])
+	if not atk.is_empty():
+		state_machine.transition_to("Attack", {"attack_id": "dash_attack"})
+		return
+
 	if fighter.is_on_floor() and fighter.input_buffer.consume_action("jump"):
 		state_machine.transition_to("Jump", {"from_fall": false})
 		return

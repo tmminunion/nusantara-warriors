@@ -1,6 +1,6 @@
 class_name MoveState
 extends FighterState
-## State berjalan maju atau mundur sepanjang sumbu X dengan kecepatan berbeda.
+## State berjalan maju atau mundur sepanjang sumbu X, siap transisi ke serangan atau guard.
 
 
 func enter(_prev_state_name: String, _data: Dictionary = {}) -> void:
@@ -15,10 +15,19 @@ func physics_update(delta: float) -> void:
 		state_machine.transition_to("Jump", {"from_fall": true})
 		return
 
-	var buffered: Dictionary = fighter.input_buffer.consume_highest_priority(["dodge", "dash", "jump"])
+	var buffered: Dictionary = fighter.input_buffer.consume_highest_priority(["special_attack", "heavy_attack", "light_attack", "dodge", "dash", "jump"])
 	if not buffered.is_empty():
 		var action: String = str(buffered["action"])
-		if action == "dodge":
+		if action == "special_attack" and fighter.can_use_special():
+			state_machine.transition_to("Attack", {"attack_id": "special"})
+			return
+		elif action == "heavy_attack":
+			state_machine.transition_to("Attack", {"attack_id": "heavy"})
+			return
+		elif action == "light_attack":
+			state_machine.transition_to("Attack", {"attack_id": "light_1"})
+			return
+		elif action == "dodge":
 			state_machine.transition_to("Dodge", {"dir": int(buffered.get("direction", -fighter.facing_dir))})
 			return
 		elif action == "dash":
@@ -27,6 +36,10 @@ func physics_update(delta: float) -> void:
 		elif action == "jump":
 			state_machine.transition_to("Jump", {"from_fall": false})
 			return
+
+	if fighter.is_guard_held:
+		state_machine.transition_to("Guard")
+		return
 
 	if fighter.is_crouch_held:
 		state_machine.transition_to("Crouch")
