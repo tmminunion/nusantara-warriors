@@ -145,6 +145,41 @@ static func get_moving_bridge() -> StandardMaterial3D:
 	)
 
 
+static func get_batik_parang() -> StandardMaterial3D:
+	return _get_or_build("batik_parang", func() -> StandardMaterial3D:
+		var tex := _gen_batik_parang_tex(128)
+		var mat := StandardMaterial3D.new()
+		mat.albedo_texture = tex
+		mat.roughness = 0.72
+		mat.metallic = 0.15
+		return mat
+	)
+
+
+static func _gen_batik_parang_tex(sz: int) -> ImageTexture:
+	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
+	var crimson := Color(0.62, 0.10, 0.12, 1.0)
+	var deep_red := Color(0.42, 0.06, 0.08, 1.0)
+	var gold := Color(0.96, 0.78, 0.28, 1.0)
+	var cream := Color(0.98, 0.90, 0.64, 1.0)
+	for y in range(sz):
+		for x in range(sz):
+			var diag: float = float(x + y) / 14.0
+			var wave: float = sin(diag * PI)
+			var col: Color = crimson if wave > 0.0 else deep_red
+			# Motif Parang diagonal emas-krem
+			var parang: float = absf(sin((float(x) * 0.22 + float(y) * 0.22) + sin(float(x - y) * 0.14) * 1.1))
+			if parang > 0.86:
+				col = gold
+			elif parang > 0.76:
+				col = cream
+			# Lis bawah kain batik
+			if y >= sz - 10 or y < 6:
+				col = gold if ((x / 6) % 2 == 0) else deep_red
+			img.set_pixel(x, y, col)
+	return ImageTexture.create_from_image(img)
+
+
 static func _gen_marble_brick_tex(sz: int, c_a: Color, c_b: Color, vein: Color) -> ImageTexture:
 	var img := Image.create(sz, sz, false, Image.FORMAT_RGBA8)
 	var brick_h: int = sz / 4

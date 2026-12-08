@@ -20,7 +20,8 @@ CupTipAdventure (Node3D + AdventureGameManager.gd)
 
 ## 3. Gameplay, Model & Tekstur (`scripts/adventure/`)
 - `assets/models/buddy.glb`: Model 3D asli karakter *The Cup Tip* disalin utuh tanpa perubahan geometri.
-- `CupTipPlayer.gd`: Menggunakan `buddy.glb` asli dengan material `TeamColor/Plate/Glow` khas *The Cup Tip*, 5 HP, coyote time `0.16s`, jump buffer `0.18s`, double jump, dash, stomp musuh, sundul blok `?`, tembak Spark.
+- `assets/hero_cuptip_kayangan.jpg`: Referensi visual resmi Ksatria The Cup Tip Kayangan.
+- `CupTipPlayer.gd`: Menggunakan `buddy.glb` asli dilengkapi aksesoris Ksatria Kayangan (Mahkota Emas Garuda di `Head`, Keris Petir di `ArmR`, Perisai Bundar Nusantara di `ArmL`, Kain Batik Parang Merah-Emas di pinggang), 5 HP, coyote time `0.16s`, jump buffer `0.18s`, double jump, dash, stomp musuh, sundul blok `?`, tembak Spark.
 - `SkyKingdomTextures.gd`: Generator `ImageTexture` prosedural (marmer istana berurat emas, permadani rumput kayangan, pilar marmer berukir emas, awan berlapis, peti harta kerajaan, jembatan kristal).
 - `MysteryBlock.gd`: Peti harta `?` kerajaan kayangan — disundul dari bawah untuk hadiah Koin (+5), Nyawa (`♥`), atau Shield (`★`).
 - `AdventureCoin.gd`: Koin emas 3D berputar di jalur lompatan.

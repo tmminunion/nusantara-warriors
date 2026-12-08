@@ -1,9 +1,9 @@
 # TODO — Petualangan The Cup Tip (Spin-Off)
 
-Status Versi: `1.0.1` (Build Code `5` — Karakter GLB Asli The Cup Tip + Tema Kerajaan Entah Berantah di Kayangan)
+Status Versi: `1.0.2` (Build Code `6` — Ksatria The Cup Tip Kayangan: `buddy.glb` + Mahkota Garuda, Keris Petir, Perisai & Batik Parang)
 
 ## Phase 1 — Core Mario-Style Spin-Off (Selesai)
-- [x] Karakter 3D **asli The Cup Tip** (`res://assets/models/buddy.glb` tanpa modifikasi geometri, animasi `LegL/LegR/ArmL/ArmR` identik `Unit.gd`)
+- [x] Karakter 3D **asli The Cup Tip** (`res://assets/models/buddy.glb` utuh) dilengkapi aksesoris Ksatria Nusantara Kayangan: **Mahkota Emas Garuda**, **Keris Petir Emas-Cyan**, **Perisai Bundar Cyan**, dan **Kain Batik Parang Merah-Emas** (referensi: `assets/hero_cuptip_kayangan.jpg`)
 - [x] Fisika 2.5D Platformer ramah & santai: 5 HP, coyote time `0.16s`, jump buffer `0.18s`, double jump, dash, stomp forgiving, sundul peti `?`
 - [x] Generator tekstur prosedural **Kerajaan Entah Berantah di Kayangan** (`SkyKingdomTextures.gd`: marmer berurat emas, permadani rumput kayangan, pilar ukiran emas, awan bercahaya, peti harta & jembatan kristal)
 - [x] 3 Stage ramah bertema Kayangan: *World 1-1 Taman Awan Kayangan*, *World 1-2 Jembatan Pelangi Senja*, *World 1-3 Istana Mahkota Kayangan* + kastil/gapura latar belakang

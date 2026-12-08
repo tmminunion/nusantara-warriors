@@ -11,10 +11,10 @@ signal spark_fired(origin: Vector3, dir_x: float)
 
 const BuddyModel: PackedScene = preload("res://assets/models/buddy.glb")
 
-# Warna default tim pemain The Cup Tip (identik TeamColors.PALETTES[0] di crate-buddies)
-const TEAM_MAIN_COLOR: Color = Color(0.09, 0.20, 0.50, 1.0)
-const TEAM_PLATE_COLOR: Color = Color(0.04, 0.10, 0.28, 1.0)
-const TEAM_GLOW_COLOR: Color = Color(0.24, 0.65, 1.0, 1.0)
+# Warna Ksatria The Cup Tip Kayangan (merah marun batik + armor gelap + aksen cyan neon)
+const TEAM_MAIN_COLOR: Color = Color(0.68, 0.12, 0.14, 1.0)
+const TEAM_PLATE_COLOR: Color = Color(0.18, 0.18, 0.22, 1.0)
+const TEAM_GLOW_COLOR: Color = Color(0.18, 0.94, 1.0, 1.0)
 
 @export var max_hp: int = 5
 @export var move_speed: float = 7.6
@@ -345,6 +345,7 @@ func _build_cuptip_model() -> void:
 			_arm_l = inst.find_child("ArmL", true, false) as Node3D
 			_arm_r = inst.find_child("ArmR", true, false) as Node3D
 			_head_node = inst.find_child("Head", true, false) as Node3D
+			_attach_warrior_regalia()
 
 	# Cincin Shield Energi (muncul hanya saat dapat power-up Shield)
 	_shield_ring = MeshInstance3D.new()
@@ -390,3 +391,183 @@ func _apply_cuptip_team_materials(root: Node, team_col: Color, plate_col: Color,
 					mi.set_surface_override_material(s, dup3)
 	for child in root.get_children():
 		_apply_cuptip_team_materials(child, team_col, plate_col, glow_col)
+
+
+func _attach_warrior_regalia() -> void:
+	var mat_gold := _make_regalia_mat(Color(1.0, 0.80, 0.22, 1.0), 0.22, 0.88, Color(0.95, 0.70, 0.14, 1.0), 0.28)
+	var mat_cyan := _make_regalia_mat(Color(0.22, 0.95, 1.0, 1.0), 0.10, 0.10, Color(0.22, 0.95, 1.0, 1.0), 2.1)
+	var mat_dark := _make_regalia_mat(Color(0.14, 0.17, 0.24, 1.0), 0.42, 0.62)
+	var mat_blade := _make_regalia_mat(Color(0.95, 0.96, 1.0, 1.0), 0.16, 0.90, Color(1.0, 0.76, 0.26, 1.0), 0.85)
+	var mat_batik := SkyKingdomTextures.get_batik_parang()
+
+	# 1. Mahkota Emas Garuda Kayangan di Kepala (mengikuti node Head pada buddy.glb)
+	var crown_parent: Node3D = _head_node if _head_node != null else _body_pivot
+	var crown := Node3D.new()
+	crown.name = "GarudaCrown"
+	crown_parent.add_child(crown)
+
+	# Lingkar mahkota emas mengelilingi dahi
+	var band := MeshInstance3D.new()
+	var bm := CylinderMesh.new()
+	bm.top_radius = 0.635
+	bm.bottom_radius = 0.625
+	bm.height = 0.16
+	bm.radial_segments = 24
+	band.mesh = bm
+	band.position = Vector3(0.0, 0.92, 0.0)
+	band.material_override = mat_gold
+	crown.add_child(band)
+
+	# Ornamen puncak Garuda di tengah dahi (-Z adalah depan buddy.glb)
+	var crest := MeshInstance3D.new()
+	var cm := BoxMesh.new()
+	cm.size = Vector3(0.34, 0.30, 0.10)
+	crest.mesh = cm
+	crest.position = Vector3(0.0, 1.04, -0.62)
+	crest.rotation.z = PI * 0.25
+	crest.material_override = mat_gold
+	crown.add_child(crest)
+
+	# Permata berlian cyan menyala di tengah mahkota
+	var gem := MeshInstance3D.new()
+	var gm := BoxMesh.new()
+	gm.size = Vector3(0.14, 0.14, 0.10)
+	gem.mesh = gm
+	gem.position = Vector3(0.0, 1.02, -0.66)
+	gem.rotation.z = PI * 0.25
+	gem.material_override = mat_cyan
+	crown.add_child(gem)
+
+	# Sayap emas di sisi kiri & kanan mahkota
+	for sx in [-1.0, 1.0]:
+		var wing := MeshInstance3D.new()
+		var wm := BoxMesh.new()
+		wm.size = Vector3(0.08, 0.34, 0.36)
+		wing.mesh = wm
+		wing.position = Vector3(sx * 0.64, 1.04, -0.06)
+		wing.rotation = Vector3(-0.35, 0.0, sx * -0.28)
+		wing.material_override = mat_gold
+		crown.add_child(wing)
+
+	# 2. Keris Petir Emas-Cyan di Tangan Kanan (ArmR)
+	if _arm_r != null:
+		var keris := Node3D.new()
+		keris.name = "LightningKeris"
+		keris.position = Vector3(0.14, -0.44, -0.22)
+		keris.rotation = Vector3(-0.35, 0.0, 0.12)
+		_arm_r.add_child(keris)
+
+		# Gagang ukir emas
+		var hilt := MeshInstance3D.new()
+		var hm := CylinderMesh.new()
+		hm.top_radius = 0.055
+		hm.bottom_radius = 0.065
+		hm.height = 0.26
+		hilt.mesh = hm
+		hilt.material_override = mat_gold
+		keris.add_child(hilt)
+
+		# Pelindung gagang + permata cyan
+		var guard := MeshInstance3D.new()
+		var gdm := BoxMesh.new()
+		gdm.size = Vector3(0.28, 0.07, 0.10)
+		guard.mesh = gdm
+		guard.position = Vector3(0.0, 0.15, 0.0)
+		guard.material_override = mat_gold
+		keris.add_child(guard)
+
+		var k_gem := MeshInstance3D.new()
+		var kgm := BoxMesh.new()
+		kgm.size = Vector3(0.08, 0.08, 0.11)
+		k_gem.mesh = kgm
+		k_gem.position = Vector3(0.0, 0.16, 0.0)
+		k_gem.rotation.z = PI * 0.25
+		k_gem.material_override = mat_cyan
+		keris.add_child(k_gem)
+
+		# Bilah keris berkelok (5 luk) bercahaya emas-petir
+		for i in range(5):
+			var seg := MeshInstance3D.new()
+			var sm := BoxMesh.new()
+			var w: float = maxf(0.035, 0.12 - float(i) * 0.018)
+			sm.size = Vector3(w, 0.22, 0.045)
+			seg.mesh = sm
+			var zig: float = (0.045 if (i % 2 == 0) else -0.045) * (1.0 - float(i) * 0.14)
+			seg.position = Vector3(zig, 0.28 + float(i) * 0.18, 0.0)
+			seg.rotation.z = 0.26 if (i % 2 == 0) else -0.26
+			seg.material_override = mat_blade
+			keris.add_child(seg)
+
+	# 3. Perisai Bundar Nusantara-Kayangan di Tangan Kiri (ArmL)
+	if _arm_l != null:
+		var shield := Node3D.new()
+		shield.name = "NusantaraShield"
+		shield.position = Vector3(-0.26, -0.34, -0.14)
+		shield.rotation = Vector3(0.0, 0.18, PI * 0.5)
+		_arm_l.add_child(shield)
+
+		# Bingkai emas luar perisai
+		var rim := MeshInstance3D.new()
+		var rmm := CylinderMesh.new()
+		rmm.top_radius = 0.44
+		rmm.bottom_radius = 0.44
+		rmm.height = 0.07
+		rmm.radial_segments = 20
+		rim.mesh = rmm
+		rim.material_override = mat_gold
+		shield.add_child(rim)
+
+		# Pelat tengah perisai gelap
+		var face := MeshInstance3D.new()
+		var fm := CylinderMesh.new()
+		fm.top_radius = 0.36
+		fm.bottom_radius = 0.36
+		fm.height = 0.085
+		fm.radial_segments = 20
+		face.mesh = fm
+		face.material_override = mat_dark
+		shield.add_child(face)
+
+		# Inti kristal cyan bercahaya di tengah perisai
+		var core := MeshInstance3D.new()
+		var crm := CylinderMesh.new()
+		crm.top_radius = 0.14
+		crm.bottom_radius = 0.14
+		crm.height = 0.11
+		crm.radial_segments = 16
+		core.mesh = crm
+		core.material_override = mat_cyan
+		shield.add_child(core)
+
+	# 4. Kain Batik Parang Merah-Emas di Pinggang
+	var skirt := MeshInstance3D.new()
+	var skm := CylinderMesh.new()
+	skm.top_radius = 0.56
+	skm.bottom_radius = 0.62
+	skm.height = 0.32
+	skm.radial_segments = 20
+	skirt.mesh = skm
+	skirt.position = Vector3(0.0, 0.54, 0.0)
+	skirt.material_override = mat_batik
+	_body_pivot.add_child(skirt)
+
+	# Kain batik parang menjuntai di depan tengah
+	var sash := MeshInstance3D.new()
+	var ssm := BoxMesh.new()
+	ssm.size = Vector3(0.32, 0.42, 0.08)
+	sash.mesh = ssm
+	sash.position = Vector3(0.0, 0.42, -0.58)
+	sash.material_override = mat_batik
+	_body_pivot.add_child(sash)
+
+
+func _make_regalia_mat(col: Color, rough: float, metal: float, emis: Color = Color.BLACK, emis_energy: float = 1.0) -> StandardMaterial3D:
+	var m := StandardMaterial3D.new()
+	m.albedo_color = col
+	m.roughness = rough
+	m.metallic = metal
+	if emis != Color.BLACK:
+		m.emission_enabled = true
+		m.emission = emis
+		m.emission_energy_multiplier = emis_energy
+	return m
