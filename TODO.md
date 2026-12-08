@@ -1,6 +1,6 @@
 # TODO — NUSANTARA: Warriors of the Two Worlds
 
-Status Versi: `0.2.0` (Build Code `2` — 3D Glass Controls + Real-Time Combat + Active AI)
+Status Versi: `0.2.1` (Build Code `3` — Sculpted Realistic Nusantara Warriors + Batik/Metal Textures + 3D Glass Controls + Active AI)
 
 ## Milestone 1 — Core Prototype & Android Controls
 - [x] Setup project Godot 4.5 (`GL Compatibility`, 60 FPS physics, Input Map, 3D Physics Layer Names)
